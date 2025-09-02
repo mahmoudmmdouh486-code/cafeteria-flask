@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block title %}الرئيسية - الكافتيريا{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="text-center mb-4">
+            <i class="fas fa-utensils text-primary me-2"></i>
+            مرحباً بك في الكافتيريا
+        </h1>
+        <p class="text-center text-muted mb-4">اختر من قائمتنا المتنوعة من الطعام والمشروبات</p>
+    </div>
+</div>
+
+<!-- فلاتر التصنيفات -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-3">
+                    <i class="fas fa-filter me-2"></i>تصفية حسب النوع
+                </h5>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-outline-primary filter-btn active" data-category="all">
+                        <i class="fas fa-th-large me-1"></i>الكل
+                    </button>
+                    <button class="btn btn-outline-success filter-btn" data-category="Food">
+                        <i class="fas fa-utensils me-1"></i>الطعام
+                    </button>
+                    <button class="btn btn-outline-info filter-btn" data-category="Drink">
+                        <i class="fas fa-coffee me-1"></i>المشروبات
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- قائمة المنتجات -->
+<div class="row" id="products-container">
+    {% for product in products %}
+    <div class="col-lg-4 col-md-6 mb-4 product-item" data-category="{{ product.category }}">
+        <div class="product-card h-100">
+            {% if product.image %}
+                <img src="{{ url_for('static', filename=product.image) }}" class="product-image mx-auto d-block" alt="{{ product.name }}">
+            {% else %}
+                <div class="product-image-placeholder mx-auto d-block">
+                    <i class="fas fa-{{ 'utensils' if product.category == 'Food' else 'coffee' }} fa-3x text-muted"></i>
+                </div>
+            {% endif %}
+
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title text-center mb-2">{{ product.name }}</h5>
+
+                <div class="text-center mb-3">
+                    <span class="price badge bg-primary fs-6 px-3 py-2">
+                        <i class="fas fa-tag me-1"></i>{{ product.price }} جنيه
+                    </span>
+                </div>
+
+                <div class="text-center mb-3">
+                    <span class="badge bg-{{ 'success' if product.category == 'Food' else 'info' }} fs-7">
+                        <i class="fas fa-{{ 'utensils' if product.category == 'Food' else 'coffee' }} me-1"></i>
+                        {{ 'طعام' if product.category == 'Food' else 'مشروب' }}
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    {% if current_user.is_authenticated %}
+                        <a href="/order" class="btn btn-primary w-100">
+                            <i class="fas fa-shopping-cart me-1"></i>اطلب الآن
+                        </a>
+                    {% else %}
+                        <a href="/login" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-sign-in-alt me-1"></i>سجل دخول للطلب
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- رسالة عندما لا توجد منتجات -->
+<div class="row" id="no-products-message" style="display: none;">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">لا توجد منتجات في هذا التصنيف</h4>
+            <p class="text-muted">جرب تصنيف آخر أو تحقق لاحقاً</p>
+        </div>
+    </div>
+</div>
+
+<!-- إحصائيات سريعة -->
+<div class="row mt-5">
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-utensils fa-2x text-success mb-2"></i>
+                <h5 class="card-title">{{ products|selectattr('category', 'equalto', 'Food')|list|length }}</h5>
+                <p class="card-text text-muted">أنواع الطعام</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-coffee fa-2x text-info mb-2"></i>
+                <h5 class="card-title">{{ products|selectattr('category', 'equalto', 'Drink')|list|length }}</h5>
+                <p class="card-text text-muted">أنواع المشروبات</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                <h5 class="card-title">{{ products|length }}</h5>
+                <p class="card-text text-muted">إجمالي المنتجات</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// فلترة المنتجات
+document.addEventListener('DOMContentLoaded', function() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const productItems = document.querySelectorAll('.product-item');
+    const noProductsMessage = document.getElementById('no-products-message');
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // إزالة الفئة النشطة من جميع الأزرار
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            // إضافة الفئة النشطة للزر المحدد
+            this.classList.add('active');
+
+            const category = this.getAttribute('data-category');
+            let visibleCount = 0;
+
+            productItems.forEach(item => {
+                if (category === 'all' || item.getAttribute('data-category') === category) {
+                    item.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            // إظهار أو إخفاء رسالة عدم وجود منتجات
+            if (visibleCount === 0) {
+                noProductsMessage.style.display = 'block';
+            } else {
+                noProductsMessage.style.display = 'none';
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.product-image-placeholder {
+    width: 100px;
+    height: 100px;
+    border: 2px dashed #dee2e6;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+}
+
+.filter-btn {
+    transition: all 0.3s ease;
+}
+
+.filter-btn:hover {
+    transform: translateY(-2px);
+}
+
+.filter-btn.active {
+    background: linear-gradient(45deg, #667eea, #764ba2) !important;
+    border-color: #667eea !important;
+    color: white !important;
+}
+
+.product-card {
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.product-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+}
+
+.price {
+    font-size: 1.1rem !important;
+    padding: 8px 16px !important;
+}
+
+.badge {
+    font-size: 0.75rem !important;
+}
+</style>
+{% endblock %}

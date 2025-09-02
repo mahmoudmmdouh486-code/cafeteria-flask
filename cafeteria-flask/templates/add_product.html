@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>إضافة منتج جديد</h2>
+<form method="POST">
+    <div class="mb-3">
+        <label for="name" class="form-label">اسم المنتج</label>
+        <input type="text" class="form-control" id="name" name="name" required>
+    </div>
+    <div class="mb-3">
+        <label for="price" class="form-label">السعر</label>
+        <input type="number" step="0.01" class="form-control" id="price" name="price" required>
+    </div>
+    <div class="mb-3">
+        <label for="category" class="form-label">التصنيف</label>
+        <select class="form-control" id="category" name="category" required>
+            <option value="Food">طعام</option>
+            <option value="Drink">مشروب</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="image" class="form-label">رابط الصورة (اختياري)</label>
+        <input type="text" class="form-control" id="image" name="image">
+    </div>
+    <button type="submit" class="btn btn-success">إضافة</button>
+</form>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>طلب المنتجات</h2>
+<form method="POST">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>المنتج</th>
+                <th>السعر</th>
+                <th>الكمية</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{{ product.price }}</td>
+                <td>
+                    <input type="number" name="quantity_{{ product.id }}" min="0" value="0" class="form-control" style="width:80px;">
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit" class="btn btn-success">تأكيد الطلب</button>
+</form>
+{% endblock %}

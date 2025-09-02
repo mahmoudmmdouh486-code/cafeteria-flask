@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% block title %}طلب المنتجات - الكافتيريا{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="text-center mb-4">
+            <i class="fas fa-shopping-cart text-primary me-2"></i>
+            طلب المنتجات
+        </h1>
+        <p class="text-center text-muted mb-4">اختر الكميات المطلوبة من المنتجات</p>
+    </div>
+</div>
+
+<form method="POST" id="order-form">
+    <!-- قائمة المنتجات -->
+    <div class="row mb-4">
+        {% for product in products %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="product-card h-100">
+                {% if product.image %}
+                    <img src="{{ product.image }}" class="product-image mx-auto d-block" alt="{{ product.name }}">
+                {% else %}
+                    <div class="product-image-placeholder mx-auto d-block">
+                        <i class="fas fa-{{ 'utensils' if product.category == 'Food' else 'coffee' }} fa-3x text-muted"></i>
+                    </div>
+                {% endif %}
+
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title text-center mb-2">{{ product.name }}</h5>
+
+                    <div class="text-center mb-3">
+                        <span class="price badge bg-primary fs-6 px-3 py-2">
+                            <i class="fas fa-tag me-1"></i>{{ product.price }} جنيه
+                        </span>
+                    </div>
+
+                    <div class="text-center mb-3">
+                        <span class="badge bg-{{ 'success' if product.category == 'Food' else 'info' }}">
+                            <i class="fas fa-{{ 'utensils' if product.category == 'Food' else 'coffee' }} me-1"></i>
+                            {{ 'طعام' if product.category == 'Food' else 'مشروب' }}
+                        </span>
+                    </div>
+
+                    <!-- عنصر الكمية -->
+                    <div class="quantity-control mb-3">
+                        <label class="form-label text-center d-block">الكمية</label>
+                        <div class="input-group justify-content-center">
+                            <button type="button" class="btn btn-outline-secondary btn-sm quantity-btn" data-action="decrease" data-product="{{ product.id }}">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" name="quantity_{{ product.id }}" id="quantity_{{ product.id }}"
+                                   min="0" value="0" class="form-control text-center quantity-input"
+                                   data-price="{{ product.price }}" data-product="{{ product.id }}" readonly>
+                            <button type="button" class="btn btn-outline-secondary btn-sm quantity-btn" data-action="increase" data-product="{{ product.id }}">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- عرض المجموع الفرعي -->
+                    <div class="text-center">
+                        <small class="text-muted">المجموع الفرعي:</small>
+                        <div class="subtotal fw-bold text-primary" id="subtotal_{{ product.id }}">0 جنيه</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ملخص الطلب -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card order-summary">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-receipt me-2"></i>ملخص الطلب
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong>إجمالي العناصر:</strong>
+                                <span id="total-items" class="badge bg-secondary ms-2">0</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>إجمالي المنتجات:</strong>
+                                <span id="total-products" class="badge bg-info ms-2">0</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <div class="total-amount">
+                                <h4 class="text-primary mb-0">
+                                    <i class="fas fa-calculator me-2"></i>
+                                    المجموع الكلي: <span id="grand-total">0</span> جنيه
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- زر تأكيد الطلب -->
+    <div class="row">
+        <div class="col-12 text-center">
+            <button type="submit" class="btn btn-success btn-lg px-5 py-3" id="submit-order-btn" disabled>
+                <i class="fas fa-check-circle me-2"></i>تأكيد الطلب
+            </button>
+            <p class="text-muted mt-2">
+                <small>يجب اختيار منتج واحد على الأقل لتأكيد الطلب</small>
+            </p>
+        </div>
+    </div>
+</form>
+
+<script>
+// إدارة الكميات وحساب المجاميع
+document.addEventListener('DOMContentLoaded', function() {
+    const quantityButtons = document.querySelectorAll('.quantity-btn');
+    const quantityInputs = document.querySelectorAll('.quantity-input');
+    const submitBtn = document.getElementById('submit-order-btn');
+
+    // تحديث المجموع
+    function updateTotals() {
+        let grandTotal = 0;
+        let totalItems = 0;
+        let totalProducts = 0;
+
+        quantityInputs.forEach(input => {
+            const quantity = parseInt(input.value) || 0;
+            const price = parseFloat(input.getAttribute('data-price'));
+            const subtotal = quantity * price;
+
+            // تحديث المجموع الفرعي
+            document.getElementById(`subtotal_${input.getAttribute('data-product')}`).textContent = `${subtotal} جنيه`;
+
+            grandTotal += subtotal;
+            totalItems += quantity;
+            if (quantity > 0) totalProducts++;
+        });
+
+        // تحديث ملخص الطلب
+        document.getElementById('grand-total').textContent = grandTotal;
+        document.getElementById('total-items').textContent = totalItems;
+        document.getElementById('total-products').textContent = totalProducts;
+
+        // تفعيل/تعطيل زر التأكيد
+        submitBtn.disabled = totalItems === 0;
+        submitBtn.innerHTML = totalItems === 0 ?
+            '<i class="fas fa-times-circle me-2"></i>اختر منتجات أولاً' :
+            '<i class="fas fa-check-circle me-2"></i>تأكيد الطلب';
+    }
+
+    // التعامل مع أزرار الكمية
+    quantityButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const action = this.getAttribute('data-action');
+            const productId = this.getAttribute('data-product');
+            const input = document.getElementById(`quantity_${productId}`);
+            let currentValue = parseInt(input.value) || 0;
+
+            if (action === 'increase') {
+                currentValue++;
+            } else if (action === 'decrease' && currentValue > 0) {
+                currentValue--;
+            }
+
+            input.value = currentValue;
+            updateTotals();
+        });
+    });
+
+    // التحقق من صحة الإدخال
+    quantityInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            let value = parseInt(this.value) || 0;
+            if (value < 0) value = 0;
+            this.value = value;
+            updateTotals();
+        });
+    });
+
+    // تحديث المجاميع عند التحميل الأولي
+    updateTotals();
+});
+</script>
+
+<style>
+.quantity-control {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.quantity-btn {
+    width: 35px;
+    height: 35px;
+    border-radius: 50% !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.quantity-btn:hover {
+    transform: scale(1.1);
+    background-color: #667eea !important;
+    color: white !important;
+}
+
+.quantity-input {
+    width: 60px !important;
+    font-weight: bold;
+    font-size: 1.1rem;
+    border-radius: 5px !important;
+}
+
+.subtotal {
+    font-size: 1.1rem;
+    color: #28a745 !important;
+}
+
+.order-summary {
+    border: 2px solid #667eea;
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.2);
+}
+
+.total-amount {
+    background: linear-gradient(45deg, #f8f9fa, #e9ecef);
+    border-radius: 10px;
+    padding: 20px;
+}
+
+#submit-order-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#submit-order-btn:not(:disabled) {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.product-image-placeholder {
+    width: 100px;
+    height: 100px;
+    border: 2px dashed #dee2e6;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+}
+</style>
+{% endblock %}

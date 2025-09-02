@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-4">قائمة المنتجات</h2>
+<div class="row">
+    {% for product in products %}
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            {% if product.image %}
+            <img src="{{ product.image }}" class="card-img-top" alt="صورة المنتج">
+            {% endif %}
+            <div class="card-body">
+                <h5 class="card-title">{{ product.name }}</h5>
+                <p class="card-text">السعر: {{ product.price }} جنيه</p>
+                <p class="card-text">التصنيف: {{ product.category }}</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
