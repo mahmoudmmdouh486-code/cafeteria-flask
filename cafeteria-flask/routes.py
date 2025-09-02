@@ -3,6 +3,7 @@ from flask_login import login_user, logout_user, login_required, current_user
 from app import app, db, login_manager
 from models import User, Product, Order, OrderItem
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy import or_
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -19,6 +20,19 @@ def register():
         username = request.form['username']
         email = request.form['email']
         password = request.form['password']
+        
+        # Check if username already exists
+        existing_user = User.query.filter_by(username=username).first()
+        if existing_user:
+            flash('اسم المستخدم موجود بالفعل!')
+            return redirect(url_for('register'))
+        
+        # Check if email already exists
+        existing_email = User.query.filter_by(email=email).first()
+        if existing_email:
+            flash('البريد الإلكتروني موجود بالفعل!')
+            return redirect(url_for('register'))
+        
         hashed_pw = generate_password_hash(password)
         user = User(username=username, email=email, password=hashed_pw)
         db.session.add(user)
@@ -30,9 +44,9 @@ def register():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        email = request.form['email']
+        username_or_email = request.form['email']
         password = request.form['password']
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(or_(User.email == username_or_email, User.username == username_or_email)).first()
         if user and check_password_hash(user.password, password):
             login_user(user)
             return redirect(url_for('dashboard'))
